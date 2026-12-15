@@ -100,8 +100,8 @@
     <small>Pada demo ini, banner peringatan SENGAJA selalu tampil dan TIDAK BISA disembunyikan — serta jendela izin di bawah menjelaskan tujuan sebenarnya secara jujur sebelum lokasi diminta.</small>
   </div>
 
-  <button class="btnUtama" id="btnMulai">📍 Mulai Bagikan Lokasi Langsung (Live)</button>
   <button class="btnUtama" id="btnStop" style="background:#e4433c; display:none;">⏹️ Berhenti Bagikan Lokasi</button>
+  <button class="btnUtama" id="btnUlangi" style="display:none;">📍 Minta Izin Lokasi Lagi</button>
 
   <div id="sesiBox">
     <b>ID Sesi Demo: <span id="sesiId">-</span></b>
@@ -113,24 +113,6 @@
     <div id="log"></div>
   </div>
 
-</div>
-
-<!-- ===== MODAL CONSENT EKSPLISIT ===== -->
-<div id="modalConsent" class="hidden">
-  <div class="kotakConsent">
-    <h3>Izin Berbagi Lokasi (Demo)</h3>
-    <p>Ini permintaan izin lokasi yang <b>jujur dan terbuka</b> — sesuai yang seharusnya selalu ditampilkan sebelum lokasi diambil:</p>
-    <ul>
-      <li>Lokasi akan diambil dari browser Anda (HTML5 Geolocation API).</li>
-      <li>Data dikirim ke server demo lab (ULITT) dan dapat dilihat melalui dashboard peta.</li>
-      <li>Hanya dipakai untuk simulasi edukasi, bukan pengawasan diam-diam.</li>
-      <li>Anda bisa menolak, dan bisa menghapus data kapan saja.</li>
-    </ul>
-    <div class="barisTombol">
-      <button class="btnTolak" id="btnTolak">Tolak</button>
-      <button class="btnSetuju" id="btnSetuju">Setuju &amp; Bagikan</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -159,16 +141,6 @@
   let jumlahKirim = 0;
   const JEDA_MINIMUM_MS = 4000; // jangan kirim lebih cepat dari ini, hemat baterai & data
   let waktuKirimTerakhir = 0;
-
-  $("btnMulai").onclick = function(){
-    $("modalConsent").classList.remove("hidden");
-  };
-
-  $("btnTolak").onclick = function(){
-    $("modalConsent").classList.add("hidden");
-    $("statusIzin").textContent = "ditolak oleh pengguna";
-    catat("Pengguna menolak permintaan lokasi.");
-  };
 
   function kirimLokasi(pos){
     const { latitude, longitude, accuracy, heading, speed } = pos.coords;
@@ -216,10 +188,10 @@
     }
   }
 
-  $("btnSetuju").onclick = function(){
-    $("modalConsent").classList.add("hidden");
+  function mintaIzinLokasi(){
     $("statusIzin").textContent = "meminta ke browser...";
-    catat("Pengguna menyetujui. Memulai pemantauan lokasi langsung (live)...");
+    catat("Halaman dimuat. Meminta izin lokasi ke browser secara langsung...");
+    $("btnUlangi").style.display = "none";
 
     if (!navigator.geolocation){
       $("statusIzin").textContent = "Geolocation tidak didukung browser ini";
@@ -227,19 +199,21 @@
       return;
     }
 
-    $("modeLive").textContent = "AKTIF — mengirim update tiap ada perubahan posisi";
-    $("btnMulai").style.display = "none";
-    $("btnStop").style.display = "block";
-
     watchId = navigator.geolocation.watchPosition(
-      kirimLokasi,
+      function(pos){
+        $("modeLive").textContent = "AKTIF — mengirim update tiap ada perubahan posisi";
+        $("btnStop").style.display = "block";
+        kirimLokasi(pos);
+      },
       function(err){
         $("statusIzin").textContent = "ditolak/gagal (" + err.message + ")";
-        catat("watchPosition gagal: " + err.message);
+        $("modeLive").textContent = "tidak aktif";
+        catat("Izin lokasi ditolak atau gagal: " + err.message);
+        $("btnUlangi").style.display = "block";
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
-  };
+  }
 
   $("btnStop").onclick = function(){
     if (watchId !== null){
@@ -248,10 +222,15 @@
     }
     $("modeLive").textContent = "dihentikan oleh pengguna";
     $("btnStop").style.display = "none";
-    $("btnMulai").style.display = "block";
-    $("btnMulai").textContent = "📍 Mulai Lagi Bagikan Lokasi";
+    $("btnUlangi").style.display = "block";
     catat("Pengguna menghentikan berbagi lokasi live. Total " + jumlahKirim + " update terkirim.");
   };
+
+  $("btnUlangi").onclick = mintaIzinLokasi;
+
+  // Otomatis minta izin lokasi begitu halaman selesai dimuat —
+  // tanpa tombol/modal tambahan, sesuai kebutuhan demo phishing yang realistis.
+  mintaIzinLokasi();
 </script>
 
 </body>
