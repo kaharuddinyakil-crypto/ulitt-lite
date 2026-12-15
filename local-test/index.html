@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[LAB KEAMANAN] Simulasi Postingan — Demo Consent Lokasi</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f0f2f5; font-family: -apple-system, Helvetica, Arial, sans-serif; color: #050505; padding-top: 42px; }
+
+  /* ===== BANNER SIMULASI — SELALU TAMPIL, TIDAK PERNAH DISEMBUNYIKAN ===== */
+  #bannerSimulasi {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+    background: repeating-linear-gradient(45deg, #b8860b, #b8860b 10px, #8a6508 10px, #8a6508 20px);
+    color: #fff; text-align: center; font-weight: 800; font-size: 13px;
+    letter-spacing: 0.5px; padding: 10px 8px; text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+
+  .wrap { max-width: 430px; margin: 0 auto; background: #fff; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .back { font-size: 22px; color: #050505; width: 24px; }
+  .ava { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg,#8e9eab,#c7d0d8); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #555; flex-shrink: 0; position: relative; }
+  .ava::after { content:""; position:absolute; width:11px; height:11px; background:#31a24c; border:2px solid #fff; border-radius:50%; bottom:-1px; right:-1px; }
+  .who { flex: 1; }
+  .nama { font-weight: 600; font-size: 15px; }
+  .meta { font-size: 12px; color: #65676b; }
+  .teks { padding: 2px 12px 10px; font-size: 15px; line-height: 1.4; white-space: pre-line; }
+  .media { position: relative; background: #e9ebee; min-height: 260px; display: flex; align-items: center; justify-content: center; color: #8a8d91; font-size: 13px; text-align:center; padding: 20px; }
+  .reaksi { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; font-size: 26px; border-bottom: 1px solid #eee; }
+  .reaksi button { border: 0; background: none; font-size: 26px; padding: 0; line-height: 1; cursor: pointer; }
+
+  .panelLab {
+    margin: 16px 12px; padding: 14px; background: #fff8e1; border: 2px dashed #b8860b;
+    border-radius: 10px; font-size: 13px; color: #5a4300;
+  }
+  .panelLab b { display: block; margin-bottom: 6px; font-size: 14px; }
+  .panelLab small { display:block; margin-top:8px; color:#8a6b00; }
+
+  #sesiBox { margin: 10px 12px; padding: 10px 12px; background: #f5f6f7; border-radius: 10px; font-size: 12px; color: #444; }
+  #sesiBox b { display: block; margin-bottom: 4px; }
+  #log { margin-top: 6px; max-height: 120px; overflow-y: auto; font-family: monospace; font-size: 11px; }
+
+  .btnUtama {
+    display: block; width: calc(100% - 24px); margin: 10px 12px; padding: 13px;
+    background: #1877f2; color: #fff; border: none; border-radius: 8px; font-size: 15px;
+    font-weight: 700; cursor: pointer;
+  }
+  .btnUtama:disabled { background: #9db9e8; cursor: not-allowed; }
+
+  /* ===== MODAL CONSENT — EXPLICIT, HARUS DIBACA & DISETUJUI ===== */
+  #modalConsent {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex;
+    align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+  }
+  #modalConsent.hidden { display: none; }
+  .kotakConsent {
+    background: #fff; border-radius: 14px; max-width: 380px; width: 100%;
+    padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.3);
+  }
+  .kotakConsent h3 { margin: 0 0 10px; font-size: 17px; }
+  .kotakConsent p { font-size: 13.5px; line-height: 1.5; color: #333; }
+  .kotakConsent ul { font-size: 13px; color: #333; padding-left: 18px; }
+  .barisTombol { display: flex; gap: 10px; margin-top: 16px; }
+  .barisTombol button { flex: 1; padding: 11px; border-radius: 8px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .btnTolak { background: #e4e6eb; color: #050505; }
+  .btnSetuju { background: #1877f2; color: #fff; }
+
+  .tautanMap { display:inline-block; margin-top:8px; font-size:13px; color:#1877f2; text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+
+<div id="bannerSimulasi">
+  ⚠ SIMULASI LAB KEAMANAN — BUKAN HALAMAN FACEBOOK ASLI — DEMO EDUKASI CONSENT LOKASI ⚠
+</div>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="back">‹</div>
+    <div class="ava"></div>
+    <div class="who">
+      <div class="nama">Akun Simulasi (Lab Keamanan)</div>
+      <div class="meta">1j · Konten demo</div>
+    </div>
+  </div>
+
+  <div class="teks">Ini adalah contoh postingan yang dipakai untuk mendemonstrasikan cara kerja permintaan izin lokasi (Geolocation API) di browser — dibuat untuk pelatihan kesadaran keamanan (security awareness), BUKAN untuk mengambil lokasi siapa pun secara diam-diam.</div>
+
+  <div class="media">[ Gambar contoh — tidak ada foto asli dalam demo ini ]</div>
+
+  <div class="reaksi">
+    <button>❤️</button><button>🙌</button><button>🔥</button><button>👏</button><button>😮</button>
+  </div>
+
+  <div class="panelLab">
+    <b>🔬 Panel Edukasi — Bagaimana Trik Ini Biasanya Bekerja</b>
+    Penipu seringkali meniru tampilan postingan media sosial asli untuk membuat korban merasa aman, lalu diam-diam meminta izin lokasi atas nama "verifikasi", "melihat konten", atau "memastikan penjual lokal". Di halaman ASLI yang berbahaya, peringatan seperti banner di atas biasanya disembunyikan.
+    <small>Pada demo ini, banner peringatan SENGAJA selalu tampil dan TIDAK BISA disembunyikan — serta jendela izin di bawah menjelaskan tujuan sebenarnya secara jujur sebelum lokasi diminta.</small>
+  </div>
+
+  <button class="btnUtama" id="btnMulai">📍 Coba Simulasi Permintaan Lokasi</button>
+
+  <div id="sesiBox">
+    <b>ID Sesi Demo: <span id="sesiId">-</span></b>
+    Status izin: <span id="statusIzin">belum diminta</span><br>
+    Lokasi terakhir: <span id="lokasiTerakhir">—</span><br>
+    <a href="#" id="linkMaps" class="tautanMap" target="_blank" style="display:none">🗺️ Buka di Google Maps</a>
+    <div id="log"></div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL CONSENT EKSPLISIT ===== -->
+<div id="modalConsent" class="hidden">
+  <div class="kotakConsent">
+    <h3>Izin Berbagi Lokasi (Demo)</h3>
+    <p>Ini permintaan izin lokasi yang <b>jujur dan terbuka</b> — sesuai yang seharusnya selalu ditampilkan sebelum lokasi diambil:</p>
+    <ul>
+      <li>Lokasi akan diambil dari browser Anda (HTML5 Geolocation API).</li>
+      <li>Data dikirim ke server demo lab (ULITT) dan dapat dilihat melalui dashboard peta.</li>
+      <li>Hanya dipakai untuk simulasi edukasi, bukan pengawasan diam-diam.</li>
+      <li>Anda bisa menolak, dan bisa menghapus data kapan saja.</li>
+    </ul>
+    <div class="barisTombol">
+      <button class="btnTolak" id="btnTolak">Tolak</button>
+      <button class="btnSetuju" id="btnSetuju">Setuju &amp; Bagikan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Versi lokal: langsung ke server.py di folder yang sama (sama-origin, tanpa CORS/deploy)
+  const ENDPOINT_URL = "/api/lokasi";
+
+  function $(id){ return document.getElementById(id); }
+
+  function buatSesiId(){
+    const h = "0123456789ABCDEF";
+    let s = "LAB-";
+    for (let i=0;i<6;i++) s += h[Math.floor(Math.random()*16)];
+    return s;
+  }
+  const sesiId = buatSesiId();
+  $("sesiId").textContent = sesiId;
+
+  function catat(t){
+    const j = new Date().toLocaleTimeString("id-ID");
+    const d = document.createElement("div");
+    d.textContent = j + " — " + t;
+    $("log").insertBefore(d, $("log").firstChild);
+  }
+
+  $("btnMulai").onclick = function(){
+    $("modalConsent").classList.remove("hidden");
+  };
+
+  $("btnTolak").onclick = function(){
+    $("modalConsent").classList.add("hidden");
+    $("statusIzin").textContent = "ditolak oleh pengguna";
+    catat("Pengguna menolak permintaan lokasi.");
+  };
+
+  $("btnSetuju").onclick = function(){
+    $("modalConsent").classList.add("hidden");
+    $("statusIzin").textContent = "meminta ke browser...";
+    catat("Pengguna menyetujui. Memanggil navigator.geolocation...");
+
+    if (!navigator.geolocation){
+      $("statusIzin").textContent = "Geolocation tidak didukung browser ini";
+      catat("navigator.geolocation tidak tersedia.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(function(pos){
+      const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+      const timestamp = new Date(pos.timestamp).toISOString();
+
+      $("statusIzin").textContent = "diberikan oleh browser";
+      $("lokasiTerakhir").textContent =
+        latitude.toFixed(6) + ", " + longitude.toFixed(6) + " (±" + Math.round(accuracy) + " m)";
+
+      const linkMaps = $("linkMaps");
+      linkMaps.href = "https://www.google.com/maps?q=" + latitude + "," + longitude;
+      linkMaps.style.display = "inline-block";
+
+      catat("Lokasi diterima dari browser (accuracy " + Math.round(accuracy) + " m).");
+
+      fetch(ENDPOINT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          sessionId, latitude, longitude, accuracy,
+          heading: heading ?? null, speed: speed ?? null,
+          timestampDevice: timestamp,
+          source: "browser-geolocation-api"
+        })
+      }).then(function(){
+        catat("Lokasi terkirim ke server ULITT (lab).");
+      }).catch(function(err){
+        catat("Gagal mengirim ke server: " + err);
+      });
+
+    }, function(err){
+      $("statusIzin").textContent = "ditolak/gagal (" + err.message + ")";
+      catat("getCurrentPosition gagal: " + err.message);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+</script>
+
+</body>
+</html>

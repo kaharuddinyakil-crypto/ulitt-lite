@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULITT — Dashboard Lokasi (Lab)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f5f6f8; color: #1a1a1a; }
+  header { background: #1877f2; color: #fff; padding: 16px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; font-size: 12.5px; opacity: .9; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 820px){ .grid { grid-template-columns: 1.3fr 1fr; } }
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  #peta { height: 420px; border-radius: 10px; }
+  .emptyState { text-align:center; padding: 40px 10px; color: #8a8d91; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eee; }
+  th { color: #65676b; font-weight: 600; }
+  .badge { display:inline-block; padding:2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .b-high { background:#e6f4ea; color:#1e7e34; }
+  .b-med { background:#fff3cd; color:#946200; }
+  .b-low { background:#fde2e1; color:#b3261e; }
+  .b-unk { background:#eee; color:#777; }
+  .mapsLink { color:#1877f2; text-decoration:none; font-weight:600; }
+  button#btnRefresh { background:#1877f2; color:#fff; border:none; padding:8px 14px; border-radius:7px; font-weight:700; cursor:pointer; font-size:13px; }
+  .catatan { font-size: 11.5px; color:#8a8d91; margin-top:10px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ULITT — Unified Location Intelligence &amp; Tracking Tool (Lab)</h1>
+  <p>Hanya menampilkan lokasi yang dikirim dengan izin eksplisit dari halaman demo consent.</p>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <div id="peta"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>Riwayat Lokasi</strong>
+        <button id="btnRefresh">⟳ Muat Ulang</button>
+      </div>
+      <div id="isiTabel">
+        <div class="emptyState">LOKASI TIDAK TERSEDIA — BELUM ADA DATA LOKASI YANG DAPAT DIVERIFIKASI.</div>
+      </div>
+      <div class="catatan">
+        Kategori kualitas dihitung dari <code>accuracy</code> asli yang dikirim browser (bukan angka rekayasa):<br>
+        🟢 HIGH (≤ 20 m) · 🟡 MEDIUM (20–100 m) · 🔴 LOW (&gt; 100 m) · ⚪ UNKNOWN (tidak ada data).
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Versi lokal: langsung ke server.py di folder yang sama (sama-origin, tanpa CORS/deploy)
+  const ENDPOINT_URL = "/api/lokasi";
+
+  const peta = L.map('peta').setView([-2.5, 118], 4.3); // default: tengah Indonesia
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(peta);
+
+  let markerLayer = L.layerGroup().addTo(peta);
+
+  function kategori(accuracy){
+    if (accuracy == null || isNaN(accuracy)) return { label: "UNKNOWN", cls: "b-unk" };
+    if (accuracy <= 20) return { label: "HIGH", cls: "b-high" };
+    if (accuracy <= 100) return { label: "MEDIUM", cls: "b-med" };
+    return { label: "LOW", cls: "b-low" };
+  }
+
+  function waktuRelatif(iso){
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString("id-ID");
+    } catch(e){ return iso || "-"; }
+  }
+
+  async function muatData(){
+    try {
+      const res = await fetch(ENDPOINT_URL + "?action=list&limit=50");
+      const data = await res.json();
+
+      markerLayer.clearLayers();
+      const isi = document.getElementById("isiTabel");
+
+      if (!Array.isArray(data) || data.length === 0){
+        isi.innerHTML = '<div class="emptyState">LOKASI TIDAK TERSEDIA — BELUM ADA DATA LOKASI YANG DAPAT DIVERIFIKASI.</div>';
+        return;
+      }
+
+      let baris = '<table><thead><tr><th>Waktu</th><th>Sesi</th><th>Akurasi</th><th>Kualitas</th><th>Peta</th></tr></thead><tbody>';
+
+      data.forEach(function(row, idx){
+        const lat = parseFloat(row.latitude);
+        const lng = parseFloat(row.longitude);
+        const acc = parseFloat(row.accuracy);
+        const kat = kategori(acc);
+
+        if (!isNaN(lat) && !isNaN(lng)){
+          const marker = L.circleMarker([lat, lng], {
+            radius: 7, color: "#1877f2", fillColor: "#1877f2", fillOpacity: .8
+          }).addTo(markerLayer);
+
+          const circleAkurasi = L.circle([lat, lng], {
+            radius: isNaN(acc) ? 50 : acc, color: "#1877f2", fillOpacity: .08, weight: 1
+          }).addTo(markerLayer);
+
+          marker.bindPopup(
+            "<b>Sesi:</b> " + (row.sessionId || "-") + "<br>" +
+            "<b>Waktu:</b> " + waktuRelatif(row.timestampDevice || row.timestampServer) + "<br>" +
+            "<b>Akurasi:</b> " + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "<br>" +
+            "<a href='https://www.google.com/maps?q=" + lat + "," + lng + "' target='_blank'>Buka di Google Maps ↗</a>"
+          );
+
+          if (idx === 0) peta.setView([lat, lng], 14);
+        }
+
+        const mapsUrl = (!isNaN(lat) && !isNaN(lng))
+          ? "https://www.google.com/maps?q=" + lat + "," + lng
+          : "#";
+
+        baris += "<tr>" +
+          "<td>" + waktuRelatif(row.timestampDevice || row.timestampServer) + "</td>" +
+          "<td>" + (row.sessionId || "-") + "</td>" +
+          "<td>" + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "</td>" +
+          "<td><span class='badge " + kat.cls + "'>" + kat.label + "</span></td>" +
+          "<td><a class='mapsLink' href='" + mapsUrl + "' target='_blank'>Buka ↗</a></td>" +
+          "</tr>";
+      });
+
+      baris += "</tbody></table>";
+      isi.innerHTML = baris;
+
+    } catch(err){
+      document.getElementById("isiTabel").innerHTML =
+        '<div class="emptyState">Gagal memuat data: ' + err + '</div>';
+    }
+  }
+
+  document.getElementById("btnRefresh").onclick = muatData;
+  muatData();
+</script>
+
+</body>
+</html>
