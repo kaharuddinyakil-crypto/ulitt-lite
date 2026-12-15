@@ -191,7 +191,7 @@
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
-          sessionId, latitude, longitude, accuracy,
+          sessionId: sesiId, latitude, longitude, accuracy,
           heading: heading ?? null, speed: speed ?? null,
           timestampDevice: timestamp,
           source: "browser-geolocation-api"
