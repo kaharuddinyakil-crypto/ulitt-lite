@@ -44,9 +44,12 @@
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <strong>Riwayat Lokasi</strong>
-        <button id="btnRefresh">⟳ Muat Ulang</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btnLive">🔴 Live: AKTIF</button>
+          <button id="btnRefresh">⟳ Muat Ulang</button>
+        </div>
       </div>
       <div id="isiTabel">
         <div class="emptyState">LOKASI TIDAK TERSEDIA — BELUM ADA DATA LOKASI YANG DAPAT DIVERIFIKASI.</div>
@@ -70,6 +73,9 @@
   }).addTo(peta);
 
   let markerLayer = L.layerGroup().addTo(peta);
+  let ikutiLokasiTerbaru = true;
+  let liveAktif = true;
+  let intervalId = null;
 
   function kategori(accuracy){
     if (accuracy == null || isNaN(accuracy)) return { label: "UNKNOWN", cls: "b-unk" };
@@ -100,15 +106,24 @@
 
       let baris = '<table><thead><tr><th>Waktu</th><th>Sesi</th><th>Akurasi</th><th>Kualitas</th><th>Peta</th></tr></thead><tbody>';
 
+      // data[0] = paling baru (lihat server: data.insert(0, ...)). Sesi terbaru = untuk jejak garis.
+      const sesiTerbaru = data[0] ? data[0].sessionId : null;
+      const titikJejak = []; // untuk polyline, urutan kronologis (lama -> baru)
+
       data.forEach(function(row, idx){
         const lat = parseFloat(row.latitude);
         const lng = parseFloat(row.longitude);
         const acc = parseFloat(row.accuracy);
         const kat = kategori(acc);
+        const palingBaru = (idx === 0);
 
         if (!isNaN(lat) && !isNaN(lng)){
           const marker = L.circleMarker([lat, lng], {
-            radius: 7, color: "#1877f2", fillColor: "#1877f2", fillOpacity: .8
+            radius: palingBaru ? 9 : 6,
+            color: palingBaru ? "#e4433c" : "#1877f2",
+            fillColor: palingBaru ? "#e4433c" : "#1877f2",
+            fillOpacity: .85,
+            weight: palingBaru ? 3 : 1
           }).addTo(markerLayer);
 
           const circleAkurasi = L.circle([lat, lng], {
@@ -116,27 +131,34 @@
           }).addTo(markerLayer);
 
           marker.bindPopup(
+            (palingBaru ? "<b>📍 Posisi terbaru</b><br>" : "") +
             "<b>Sesi:</b> " + (row.sessionId || "-") + "<br>" +
             "<b>Waktu:</b> " + waktuRelatif(row.timestampDevice || row.timestampServer) + "<br>" +
             "<b>Akurasi:</b> " + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "<br>" +
             "<a href='https://www.google.com/maps?q=" + lat + "," + lng + "' target='_blank'>Buka di Google Maps ↗</a>"
           );
 
-          if (idx === 0) peta.setView([lat, lng], 14);
+          if (row.sessionId === sesiTerbuaru) titikJejak.unshift([lat, lng]); // unshift karena data array terbaru->lama
+
+          if (palingBaru && ikutiLokasiTerbaru) peta.setView([lat, lng], 15);
         }
 
         const mapsUrl = (!isNaN(lat) && !isNaN(lng))
           ? "https://www.google.com/maps?q=" + lat + "," + lng
           : "#";
 
-        baris += "<tr>" +
-          "<td>" + waktuRelatif(row.timestampDevice || row.timestampServer) + "</td>" +
+        baris += "<tr" + (palingBaru ? " style='background:#fff3f2'" : "") + ">" +
+          "<td>" + (palingBaru ? "🔴 " : "") + waktuRelatif(row.timestampDevice || row.timestampServer) + "</td>" +
           "<td>" + (row.sessionId || "-") + "</td>" +
           "<td>" + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "</td>" +
           "<td><span class='badge " + kat.cls + "'>" + kat.label + "</span></td>" +
           "<td><a class='mapsLink' href='" + mapsUrl + "' target='_blank'>Buka ↗</a></td>" +
           "</tr>";
       });
+
+      if (titikJejak.length > 1){
+        L.polyline(titikJejak, { color: "#e4433c", weight: 3, opacity: .6, dashArray: "6,6" }).addTo(markerLayer);
+      }
 
       baris += "</tbody></table>";
       isi.innerHTML = baris;
@@ -148,7 +170,28 @@
   }
 
   document.getElementById("btnRefresh").onclick = muatData;
+
+  function mulaiPollingLive(){
+    if (intervalId) clearInterval(intervalId);
+    intervalId = setInterval(muatData, 5000); // polling tiap 5 detik
+  }
+
+  document.getElementById("btnLive").onclick = function(){
+    liveAktif = !liveAktif;
+    if (liveAktif){
+      this.textContent = "🔴 Live: AKTIF";
+      ikutiLokasiTerbaru = true;
+      mulaiPollingLive();
+      muatData();
+    } else {
+      this.textContent = "⚪ Live: NONAKTIF";
+      ikutiLokasiTerbaru = false;
+      if (intervalId) clearInterval(intervalId);
+    }
+  };
+
   muatData();
+  mulaiPollingLive();
 </script>
 
 </body>

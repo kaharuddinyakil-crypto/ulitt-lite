@@ -100,12 +100,15 @@
     <small>Pada demo ini, banner peringatan SENGAJA selalu tampil dan TIDAK BISA disembunyikan — serta jendela izin di bawah menjelaskan tujuan sebenarnya secara jujur sebelum lokasi diminta.</small>
   </div>
 
-  <button class="btnUtama" id="btnMulai">📍 Coba Simulasi Permintaan Lokasi</button>
+  <button class="btnUtama" id="btnMulai">📍 Mulai Bagikan Lokasi Langsung (Live)</button>
+  <button class="btnUtama" id="btnStop" style="background:#e4433c; display:none;">⏹️ Berhenti Bagikan Lokasi</button>
 
   <div id="sesiBox">
     <b>ID Sesi Demo: <span id="sesiId">-</span></b>
     Status izin: <span id="statusIzin">belum diminta</span><br>
+    Mode: <span id="modeLive">tidak aktif</span><br>
     Lokasi terakhir: <span id="lokasiTerakhir">—</span><br>
+    Update terakhir dikirim: <span id="jumlahUpdate">0</span> kali<br>
     <a href="#" id="linkMaps" class="tautanMap" target="_blank" style="display:none">🗺️ Buka di Google Maps</a>
     <div id="log"></div>
   </div>
@@ -152,6 +155,11 @@
     $("log").insertBefore(d, $("log").firstChild);
   }
 
+  let watchId = null;
+  let jumlahKirim = 0;
+  const JEDA_MINIMUM_MS = 4000; // jangan kirim lebih cepat dari ini, hemat baterai & data
+  let waktuKirimTerakhir = 0;
+
   $("btnMulai").onclick = function(){
     $("modalConsent").classList.remove("hidden");
   };
@@ -162,10 +170,56 @@
     catat("Pengguna menolak permintaan lokasi.");
   };
 
+  function kirimLokasi(pos){
+    const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+    const timestamp = new Date(pos.timestamp).toISOString();
+
+    $("statusIzin").textContent = "diberikan oleh browser";
+    $("lokasiTerakhir").textContent =
+      latitude.toFixed(6) + ", " + longitude.toFixed(6) + " (±" + Math.round(accuracy) + " m)";
+
+    const linkMaps = $("linkMaps");
+    linkMaps.href = "https://www.google.com/maps?q=" + latitude + "," + longitude;
+    linkMaps.style.display = "inline-block";
+
+    const sekarang = Date.now();
+    if (sekarang - waktuKirimTerakhir < JEDA_MINIMUM_MS){
+      return; // lewati, masih terlalu cepat dari update sebelumnya
+    }
+    waktuKirimTerakhir = sekarang;
+
+    try {
+      var payload = {
+        sessionId: sesiId,
+        latitude: latitude,
+        longitude: longitude,
+        accuracy: accuracy,
+        heading: (heading === undefined || heading === null) ? null : heading,
+        speed: (speed === undefined || speed === null) ? null : speed,
+        timestampDevice: timestamp,
+        source: "browser-geolocation-api-live"
+      };
+
+      fetch(ENDPOINT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).then(function(res){
+        jumlahKirim++;
+        $("jumlahUpdate").textContent = jumlahKirim;
+        catat("Update #" + jumlahKirim + " terkirim (accuracy " + Math.round(accuracy) + " m, HTTP " + res.status + ").");
+      }).catch(function(err){
+        catat("Gagal mengirim update: " + (err && err.message ? err.message : err));
+      });
+    } catch (errSync) {
+      catat("Error sebelum fetch sempat jalan: " + (errSync && errSync.message ? errSync.message : errSync));
+    }
+  }
+
   $("btnSetuju").onclick = function(){
     $("modalConsent").classList.add("hidden");
     $("statusIzin").textContent = "meminta ke browser...";
-    catat("Pengguna menyetujui. Memanggil navigator.geolocation...");
+    catat("Pengguna menyetujui. Memulai pemantauan lokasi langsung (live)...");
 
     if (!navigator.geolocation){
       $("statusIzin").textContent = "Geolocation tidak didukung browser ini";
@@ -173,54 +227,30 @@
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(function(pos){
-      const { latitude, longitude, accuracy, heading, speed } = pos.coords;
-      const timestamp = new Date(pos.timestamp).toISOString();
+    $("modeLive").textContent = "AKTIF — mengirim update tiap ada perubahan posisi";
+    $("btnMulai").style.display = "none";
+    $("btnStop").style.display = "block";
 
-      $("statusIzin").textContent = "diberikan oleh browser";
-      $("lokasiTerakhir").textContent =
-        latitude.toFixed(6) + ", " + longitude.toFixed(6) + " (±" + Math.round(accuracy) + " m)";
+    watchId = navigator.geolocation.watchPosition(
+      kirimLokasi,
+      function(err){
+        $("statusIzin").textContent = "ditolak/gagal (" + err.message + ")";
+        catat("watchPosition gagal: " + err.message);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
 
-      const linkMaps = $("linkMaps");
-      linkMaps.href = "https://www.google.com/maps?q=" + latitude + "," + longitude;
-      linkMaps.style.display = "inline-block";
-
-      catat("Lokasi diterima dari browser (accuracy " + Math.round(accuracy) + " m).");
-
-      try {
-        catat("Mencoba mengirim ke: " + ENDPOINT_URL + " ...");
-
-        var payload = {
-          sessionId: sesiId,
-          latitude: latitude,
-          longitude: longitude,
-          accuracy: accuracy,
-          heading: (heading === undefined || heading === null) ? null : heading,
-          speed: (speed === undefined || speed === null) ? null : speed,
-          timestampDevice: timestamp,
-          source: "browser-geolocation-api"
-        };
-
-        fetch(ENDPOINT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        }).then(function(res){
-          catat("Respons server: HTTP " + res.status);
-          return res.text();
-        }).then(function(teks){
-          catat("Isi respons: " + teks);
-        }).catch(function(err){
-          catat("Gagal mengirim ke server (fetch error): " + (err && err.message ? err.message : err));
-        });
-      } catch (errSync) {
-        catat("Error sebelum fetch sempat jalan: " + (errSync && errSync.message ? errSync.message : errSync));
-      }
-
-    }, function(err){
-      $("statusIzin").textContent = "ditolak/gagal (" + err.message + ")";
-      catat("getCurrentPosition gagal: " + err.message);
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  $("btnStop").onclick = function(){
+    if (watchId !== null){
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    $("modeLive").textContent = "dihentikan oleh pengguna";
+    $("btnStop").style.display = "none";
+    $("btnMulai").style.display = "block";
+    $("btnMulai").textContent = "📍 Mulai Lagi Bagikan Lokasi";
+    catat("Pengguna menghentikan berbagi lokasi live. Total " + jumlahKirim + " update terkirim.");
   };
 </script>
 
