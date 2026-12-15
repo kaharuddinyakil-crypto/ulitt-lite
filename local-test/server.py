@@ -107,4 +107,6 @@ if __name__ == "__main__":
     os.chdir(BASE_DIR)
     port = 8080
     print(f"ULITT local server jalan di http://localhost:{port}/index.html")
-    http.server.HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    # ThreadingHTTPServer: supaya 1 koneksi yang "nyangkut" (misal dari tab Safari
+    # yang masih terbuka) tidak memblokir request lain (misal POST dari tab lain).
+    http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
