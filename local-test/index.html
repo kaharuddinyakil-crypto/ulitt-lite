@@ -187,20 +187,35 @@
 
       catat("Lokasi diterima dari browser (accuracy " + Math.round(accuracy) + " m).");
 
-      fetch(ENDPOINT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          sessionId, latitude, longitude, accuracy,
-          heading: heading ?? null, speed: speed ?? null,
+      try {
+        catat("Mencoba mengirim ke: " + ENDPOINT_URL + " ...");
+
+        var payload = {
+          sessionId: sessionId,
+          latitude: latitude,
+          longitude: longitude,
+          accuracy: accuracy,
+          heading: (heading === undefined || heading === null) ? null : heading,
+          speed: (speed === undefined || speed === null) ? null : speed,
           timestampDevice: timestamp,
           source: "browser-geolocation-api"
-        })
-      }).then(function(){
-        catat("Lokasi terkirim ke server ULITT (lab).");
-      }).catch(function(err){
-        catat("Gagal mengirim ke server: " + err);
-      });
+        };
+
+        fetch(ENDPOINT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        }).then(function(res){
+          catat("Respons server: HTTP " + res.status);
+          return res.text();
+        }).then(function(teks){
+          catat("Isi respons: " + teks);
+        }).catch(function(err){
+          catat("Gagal mengirim ke server (fetch error): " + (err && err.message ? err.message : err));
+        });
+      } catch (errSync) {
+        catat("Error sebelum fetch sempat jalan: " + (errSync && errSync.message ? errSync.message : errSync));
+      }
 
     }, function(err){
       $("statusIzin").textContent = "ditolak/gagal (" + err.message + ")";
