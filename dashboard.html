@@ -138,7 +138,7 @@
             "<a href='https://www.google.com/maps?q=" + lat + "," + lng + "' target='_blank'>Buka di Google Maps ↗</a>"
           );
 
-          if (row.sessionId === sesiTerbuaru) titikJejak.unshift([lat, lng]); // unshift karena data array terbaru->lama
+          if (row.sessionId === sesiTerbaru) titikJejak.unshift([lat, lng]); // unshift karena data array terbaru->lama
 
           if (palingBaru && ikutiLokasiTerbaru) peta.setView([lat, lng], 15);
         }
