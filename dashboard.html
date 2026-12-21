@@ -64,8 +64,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // Versi lokal: langsung ke server.py di folder yang sama (sama-origin, tanpa CORS/deploy)
-  const ENDPOINT_URL = "/api/lokasi";
+  // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
+  const ENDPOINT_URL = "https://ulitt-proxy.NAMA-SUBDOMAIN.workers.dev";
 
   const peta = L.map('peta').setView([-2.5, 118], 4.3); // default: tengah Indonesia
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
