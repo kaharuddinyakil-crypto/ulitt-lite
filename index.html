@@ -92,27 +92,6 @@ body { padding-bottom: 110px; }
 </div>
 </div>
 
-  <div class="panelLab">
-    <b>🔬 Panel Edukasi — Bagaimana Trik Ini Biasanya Bekerja</b>
-    Penipu seringkali meniru tampilan postingan media sosial asli untuk membuat korban merasa aman, lalu diam-diam meminta izin lokasi atas nama "verifikasi", "melihat konten", atau "memastikan penjual lokal". Di halaman ASLI yang berbahaya, peringatan seperti banner di atas biasanya disembunyikan.
-    <small>Pada demo ini, banner peringatan SENGAJA selalu tampil dan TIDAK BISA disembunyikan — serta jendela izin di bawah menjelaskan tujuan sebenarnya secara jujur sebelum lokasi diminta.</small>
-  </div>
-
-  <button class="btnUtama" id="btnStop" style="background:#e4433c; display:none;">⏹️ Berhenti Bagikan Lokasi</button>
-  <button class="btnUtama" id="btnUlangi" style="display:none;">📍 Minta Izin Lokasi Lagi</button>
-
-  <div id="sesiBox">
-    <b>ID Sesi Demo: <span id="sesiId">-</span></b>
-    Status izin: <span id="statusIzin">belum diminta</span><br>
-    Mode: <span id="modeLive">tidak aktif</span><br>
-    Lokasi terakhir: <span id="lokasiTerakhir">—</span><br>
-    Update terakhir dikirim: <span id="jumlahUpdate">0</span> kali<br>
-    <a href="#" id="linkMaps" class="tautanMap" target="_blank" style="display:none">🗺️ Buka di Google Maps</a>
-    <div id="log"></div>
-  </div>
-
-</div>
-
 <script>
   // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
   const ENDPOINT_URL = "https://ulitt-proxy.NAMA-SUBDOMAIN.workers.dev";
