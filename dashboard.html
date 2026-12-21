@@ -3,196 +3,414 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ULITT — Dashboard Lokasi (Lab)</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<title>ULITT — Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f5f6f8; color: #1a1a1a; }
-  header { background: #1877f2; color: #fff; padding: 16px 20px; }
-  header h1 { margin: 0; font-size: 18px; }
-  header p { margin: 4px 0 0; font-size: 12.5px; opacity: .9; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 820px){ .grid { grid-template-columns: 1.3fr 1fr; } }
-  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  #peta { height: 420px; border-radius: 10px; }
-  .emptyState { text-align:center; padding: 40px 10px; color: #8a8d91; font-size: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eee; }
-  th { color: #65676b; font-weight: 600; }
-  .badge { display:inline-block; padding:2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-  .b-high { background:#e6f4ea; color:#1e7e34; }
-  .b-med { background:#fff3cd; color:#946200; }
-  .b-low { background:#fde2e1; color:#b3261e; }
-  .b-unk { background:#eee; color:#777; }
-  .mapsLink { color:#1877f2; text-decoration:none; font-weight:600; }
-  button#btnRefresh { background:#1877f2; color:#fff; border:none; padding:8px 14px; border-radius:7px; font-weight:700; cursor:pointer; font-size:13px; }
-  .catatan { font-size: 11.5px; color:#8a8d91; margin-top:10px; line-height:1.5; }
+:root { --navy:#101b35; --blue:#246bfd; --bg:#f4f6fb; --muted:#7c879b; --line:#e8edf5; --green:#16a36a; --red:#e34d59; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:#18243b; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+button,input { font:inherit; }
+button { cursor:pointer; }
+.hidden { display:none !important; }
+.topbar { height:68px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 28px; position:sticky; top:0; z-index:500; }
+.brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.3px; }
+.brand-mark { width:36px; height:36px; border-radius:11px; background:linear-gradient(135deg,#246bfd,#59a7ff); color:#fff; display:grid; place-items:center; font-size:19px; box-shadow:0 5px 14px #246bfd33; }
+.brand small { display:block; color:var(--muted); font-size:10px; font-weight:600; letter-spacing:1.2px; margin-top:2px; }
+.top-actions { display:flex; align-items:center; gap:10px; }
+.status-pill { display:inline-flex; align-items:center; gap:7px; border-radius:30px; background:#eaf8f1; color:#128253; padding:8px 12px; font-size:12px; font-weight:700; }
+.status-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.btn { border:0; border-radius:9px; padding:10px 14px; font-size:12px; font-weight:750; }
+.btn-primary { background:var(--blue); color:#fff; }
+.btn-light { background:#eef3ff; color:#245bd5; }
+.btn-danger { background:#fff0f1; color:#c43c49; }
+.layout { max-width:1500px; margin:0 auto; padding:24px 28px 36px; }
+.page-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:20px; }
+.page-heading h1 { margin:0; font-size:23px; letter-spacing:-.5px; }
+.page-heading p { margin:6px 0 0; color:var(--muted); font-size:12px; }
+.updated { color:var(--muted); font-size:11px; text-align:right; }
+.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+.stat { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 3px 12px #19294a05; min-width:0; }
+.stat-label { color:var(--muted); font-size:11px; font-weight:700; }
+.stat-value { margin-top:9px; font-size:24px; font-weight:800; letter-spacing:-.6px; overflow-wrap:anywhere; }
+.stat-note { color:var(--muted); font-size:10px; margin-top:5px; }
+.main-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr); gap:16px; align-items:stretch; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 3px 12px #19294a05; overflow:hidden; min-width:0; }
+.card-head { padding:16px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.card-head h2 { font-size:14px; margin:0; }
+.card-head p { margin:4px 0 0; color:var(--muted); font-size:10px; }
+.map-tools { display:flex; gap:7px; flex-wrap:wrap; }
+#map { height:490px; width:100%; background:#e9eef5; z-index:1; }
+.map-foot { padding:9px 14px; color:var(--muted); font-size:10px; border-top:1px solid var(--line); }
+.side-card { display:flex; flex-direction:column; }
+.latest { padding:18px; }
+.latest-label { color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.8px; text-transform:uppercase; }
+.latest-coord { font-size:17px; font-weight:800; margin:9px 0 5px; overflow-wrap:anywhere; }
+.latest-meta { color:var(--muted); font-size:11px; line-height:1.7; white-space:pre-line; }
+.divider { border:0; border-top:1px solid var(--line); margin:0; }
+.session-title { padding:15px 18px 8px; font-size:12px; font-weight:800; }
+.session-list { padding:0 18px 16px; display:grid; gap:8px; }
+.session-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px; border-radius:9px; background:#f7f9fd; }
+.session-id { font-size:10px; font-weight:750; overflow-wrap:anywhere; }
+.session-state { font-size:9px; font-weight:800; padding:5px 7px; border-radius:20px; white-space:nowrap; }
+.state-active { background:#e8f8f0; color:#148456; }
+.state-stopped { background:#f0f2f6; color:#69758b; }
+.history { margin-top:16px; }
+.history-tools { display:flex; gap:8px; align-items:center; }
+.search { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:11px; width:190px; outline:none; }
+.table-wrap { overflow:auto; }
+table { width:100%; border-collapse:collapse; min-width:650px; }
+th,td { padding:12px 15px; border-bottom:1px solid #eef1f6; text-align:left; font-size:11px; }
+th { color:var(--muted); font-size:10px; background:#fbfcfe; text-transform:uppercase; letter-spacing:.45px; }
+tbody tr:hover { background:#f8faff; }
+.quality { display:inline-flex; border-radius:20px; padding:5px 8px; font-size:9px; font-weight:800; }
+.q-high { background:#e8f8f0; color:#148456; }
+.q-medium { background:#fff6df; color:#9a6b00; }
+.q-low { background:#fff0f1; color:#c43c49; }
+.q-unknown { background:#f0f2f6; color:#69758b; }
+.row-map { border:0; background:#eef3ff; color:#245bd5; border-radius:7px; padding:6px 9px; font-size:10px; font-weight:750; }
+.empty { text-align:center; color:var(--muted); padding:34px 14px; font-size:12px; }
+.error { color:#c43c49; background:#fff0f1; border:1px solid #ffd8dc; border-radius:9px; padding:11px; font-size:11px; margin:12px 18px; }
+.login-screen { position:fixed; inset:0; background:linear-gradient(135deg,#101b35,#1c3769); display:grid; place-items:center; z-index:2000; padding:20px; }
+.login-card { width:min(420px,100%); background:#fff; border-radius:18px; padding:26px; box-shadow:0 24px 80px #0004; }
+.login-card .brand { margin-bottom:22px; }
+.login-card h1 { font-size:20px; margin:0 0 7px; }
+.login-card p { color:var(--muted); font-size:12px; line-height:1.6; margin:0 0 18px; }
+.login-card label { display:block; font-size:11px; font-weight:750; margin:12px 0 6px; }
+.login-card input { width:100%; padding:12px; border:1px solid #dfe5ef; border-radius:9px; outline:none; }
+.login-card input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #246bfd18; }
+.login-card .btn { width:100%; margin-top:15px; padding:12px; }
+.login-help { color:var(--muted); font-size:10px; line-height:1.5; margin-top:12px; }
+#loginError { color:#c43c49; font-size:11px; margin-top:10px; min-height:16px; }
+.leaflet-popup-content { font-size:11px; line-height:1.55; }
+@media(max-width:980px) { .main-grid { grid-template-columns:1fr; } #map { height:420px; } }
+@media(max-width:700px) { .topbar { padding:0 15px; } .layout { padding:18px 14px 28px; } .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .page-heading { align-items:flex-start; flex-direction:column; } .updated { text-align:left; } .search { width:140px; } }
+@media(max-width:420px) { .brand small { display:none; } .status-pill { font-size:10px; padding:7px 9px; } .top-actions .btn { padding:8px 9px; } .stat-value { font-size:20px; } .card-head { align-items:flex-start; flex-direction:column; } }
 </style>
 </head>
 <body>
-
-<header>
-  <h1>ULITT — Unified Location Intelligence &amp; Tracking Tool (Lab)</h1>
-  <p>Hanya menampilkan lokasi yang dikirim dengan izin eksplisit dari halaman demo consent.</p>
-</header>
-
-<div class="wrap">
-  <div class="grid">
-    <div class="card">
-      <div id="peta"></div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <strong>Riwayat Lokasi</strong>
-        <div style="display:flex;gap:8px;">
-          <button id="btnLive">🔴 Live: AKTIF</button>
-          <button id="btnRefresh">⟳ Muat Ulang</button>
-        </div>
-      </div>
-      <div id="isiTabel">
-        <div class="emptyState">LOKASI TIDAK TERSEDIA — BELUM ADA DATA LOKASI YANG DAPAT DIVERIFIKASI.</div>
-      </div>
-      <div class="catatan">
-        Kategori kualitas dihitung dari <code>accuracy</code> asli yang dikirim browser (bukan angka rekayasa):<br>
-        🟢 HIGH (≤ 20 m) · 🟡 MEDIUM (20–100 m) · 🔴 LOW (&gt; 100 m) · ⚪ UNKNOWN (tidak ada data).
-      </div>
-    </div>
-  </div>
+<div id="loginScreen" class="login-screen">
+  <form id="loginForm" class="login-card">
+    <div class="brand"><div class="brand-mark">⌖</div><div>ULITT<small>LOCATION INTELLIGENCE</small></div></div>
+    <h1>Masuk ke Dashboard</h1>
+    <p>Masukkan token dashboard yang disimpan sebagai Secret <b>DASHBOARD_TOKEN</b> pada Cloudflare Worker. Token tidak disimpan di repository.</p>
+    <label for="tokenInput">Dashboard access token</label>
+    <input id="tokenInput" type="password" autocomplete="current-password" placeholder="Masukkan token dashboard" required>
+    <button class="btn btn-primary" type="submit">Hubungkan Dashboard</button>
+    <div id="loginError" role="alert"></div>
+    <div class="login-help">URL Worker diatur satu kali melalui file <code>config.js</code>. Jika belum diatur, dashboard akan memberi tahu kamu.</div>
+  </form>
 </div>
 
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">⌖</div><div>ULITT<small>LOCATION INTELLIGENCE</small></div></div>
+  <div class="top-actions">
+    <span id="connectionStatus" class="status-pill"><span class="status-dot"></span>Belum terhubung</span>
+    <button id="btnLive" class="btn btn-light" type="button">Live: ON</button>
+    <button id="btnLogout" class="btn btn-light" type="button">Keluar</button>
+  </div>
+</header>
+
+<main id="app" class="layout hidden">
+  <div class="page-heading">
+    <div><h1>Dashboard Lokasi</h1><p>Peta dan riwayat hanya berisi lokasi yang dikirim setelah persetujuan eksplisit.</p></div>
+    <div class="updated">Pembaruan terakhir dashboard<br><b id="lastRefresh">—</b></div>
+  </div>
+
+  <section class="stats">
+    <div class="stat"><div class="stat-label">TOTAL PEMBARUAN</div><div class="stat-value" id="statUpdates">0</div><div class="stat-note">Data lokasi tersimpan</div></div>
+    <div class="stat"><div class="stat-label">TOTAL SESI</div><div class="stat-value" id="statSessions">0</div><div class="stat-note">ID sesi berbagi lokasi</div></div>
+    <div class="stat"><div class="stat-label">SESI BERBAGI</div><div class="stat-value" id="statActive">0</div><div class="stat-note">Status dari halaman pengirim</div></div>
+    <div class="stat"><div class="stat-label">AKURASI TERBARU</div><div class="stat-value" id="statAccuracy">—</div><div class="stat-note">Nilai asli dari browser</div></div>
+  </section>
+
+  <section class="main-grid">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Peta Lokasi</h2><p>OpenStreetMap · Leaflet · tanpa API key</p></div>
+        <div class="map-tools"><button id="btnFit" class="btn btn-light" type="button">⌖ Fokus semua titik</button><button id="btnRefresh" class="btn btn-primary" type="button">↻ Muat ulang</button></div>
+      </div>
+      <div id="map" aria-label="Peta lokasi ULITT"></div>
+      <div class="map-foot">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Peta menggunakan server tile publik; gunakan secara wajar.</div>
+    </div>
+
+    <aside class="card side-card">
+      <div class="card-head"><div><h2>Lokasi Terbaru</h2><p>Koordinat terakhir yang diterima Worker</p></div><span id="latestBadge" class="quality q-unknown">BELUM ADA</span></div>
+      <div class="latest">
+        <div class="latest-label">Koordinat</div>
+        <div class="latest-coord" id="latestCoords">Belum ada data</div>
+        <div class="latest-meta" id="latestMeta">Menunggu pengguna membagikan lokasi.</div>
+      </div>
+      <hr class="divider">
+      <div class="session-title">Sesi Berbagi</div>
+      <div id="sessionList" class="session-list"><div class="empty">Belum ada sesi.</div></div>
+    </aside>
+  </section>
+
+  <section class="card history">
+    <div class="card-head">
+      <div><h2>Riwayat Lokasi</h2><p>Maksimal 500 pembaruan terakhir yang disimpan di Cloudflare KV</p></div>
+      <div class="history-tools"><input id="filterSession" class="search" type="search" placeholder="Filter ID sesi..."><button id="btnClear" class="btn btn-danger" type="button">Hapus riwayat</button></div>
+    </div>
+    <div id="tableArea" class="table-wrap"><div class="empty">Hubungkan dashboard untuk memuat data.</div></div>
+  </section>
+</main>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
 <script>
-  // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
-  const ENDPOINT_URL = "https://ulitt-proxy.NAMA-SUBDOMAIN.workers.dev";
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const WORKER_URL = window.ULITT_CONFIG && window.ULITT_CONFIG.WORKER_URL;
+  let token = "";
+  let map = null;
+  let markerLayer = null;
+  let lastData = { items: [], sessions: [] };
+  let pollTimer = null;
+  let live = true;
 
-  const peta = L.map('peta').setView([-2.5, 118], 4.3); // default: tengah Indonesia
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(peta);
-
-  let markerLayer = L.layerGroup().addTo(peta);
-  let ikutiLokasiTerbaru = true;
-  let liveAktif = true;
-  let intervalId = null;
-
-  function kategori(accuracy){
-    if (accuracy == null || isNaN(accuracy)) return { label: "UNKNOWN", cls: "b-unk" };
-    if (accuracy <= 20) return { label: "HIGH", cls: "b-high" };
-    if (accuracy <= 100) return { label: "MEDIUM", cls: "b-med" };
-    return { label: "LOW", cls: "b-low" };
+  function workerUrl(action, extra = {}) {
+    if (!WORKER_URL || WORKER_URL.includes("GANTI-DENGAN-URL")) {
+      throw new Error("URL Worker belum diisi. Buka config.js dan isi WORKER_URL.");
+    }
+    const url = new URL(WORKER_URL);
+    url.searchParams.set("action", action);
+    Object.entries(extra).forEach(([key, value]) => url.searchParams.set(key, value));
+    return url.toString();
   }
 
-  function waktuRelatif(iso){
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString("id-ID");
-    } catch(e){ return iso || "-"; }
+  async function api(action, options = {}, extra = {}) {
+    const headers = new Headers(options.headers || {});
+    if (token) headers.set("Authorization", "Bearer " + token);
+    const response = await fetch(workerUrl(action, extra), { ...options, headers, cache: "no-store" });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok === false) {
+      if (response.status === 401) logout(false);
+      throw new Error(result.error || ("HTTP " + response.status));
+    }
+    return result;
   }
 
-  async function muatData(){
+  function setConnection(text, good) {
+    const el = $("connectionStatus");
+    el.innerHTML = '<span class="status-dot"></span>' + text;
+    el.style.background = good ? "#eaf8f1" : "#fff0f1";
+    el.style.color = good ? "#128253" : "#c43c49";
+  }
+
+  function initMap() {
+    if (map) return;
+    if (!window.L) throw new Error("Leaflet gagal dimuat. Periksa koneksi internet atau CDN.");
+    map = L.map("map", { zoomControl: true }).setView([-2.5, 118], 4.5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      crossOrigin: true
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+  }
+
+  function quality(accuracy) {
+    if (accuracy == null || accuracy === "") return { label: "UNKNOWN", cls: "q-unknown" };
+    const n = Number(accuracy);
+    if (!Number.isFinite(n)) return { label: "UNKNOWN", cls: "q-unknown" };
+    if (n <= 20) return { label: "HIGH", cls: "q-high" };
+    if (n <= 100) return { label: "MEDIUM", cls: "q-medium" };
+    return { label: "LOW", cls: "q-low" };
+  }
+
+  function formatTime(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "medium" });
+  }
+
+  function safeText(value) { return value == null || value === "" ? "—" : String(value); }
+
+  function popupContent(row, index) {
+    const box = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent = index === 0 ? "Posisi terbaru" : "Pembaruan lokasi";
+    box.appendChild(title);
+    const details = document.createElement("div");
+    details.textContent = "Sesi: " + safeText(row.sessionId) + " | Waktu: " + formatTime(row.timestampDevice || row.timestampServer) + " | Akurasi: " + (Number.isFinite(Number(row.accuracy)) ? Math.round(Number(row.accuracy)) + " m" : "—");
+    box.appendChild(details);
+    const link = document.createElement("a");
+    link.href = "https://www.openstreetmap.org/?mlat=" + row.latitude + "&mlon=" + row.longitude + "#map=17/" + row.latitude + "/" + row.longitude;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Buka titik di OpenStreetMap";
+    box.appendChild(link);
+    return box;
+  }
+
+  function renderMap(items) {
+    initMap();
+    markerLayer.clearLayers();
+    if (!items.length) return;
+    const valid = items.filter(row => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)));
+    const bounds = [];
+    valid.forEach((row, index) => {
+      const point = [Number(row.latitude), Number(row.longitude)];
+      bounds.push(point);
+      const marker = L.circleMarker(point, {
+        radius: index === 0 ? 9 : 6,
+        color: index === 0 ? "#e34d59" : "#246bfd",
+        fillColor: index === 0 ? "#e34d59" : "#246bfd",
+        fillOpacity: .9,
+        weight: index === 0 ? 3 : 1
+      }).addTo(markerLayer);
+      marker.bindPopup(popupContent(row, index));
+      if (index === 0 && Number.isFinite(Number(row.accuracy))) {
+        L.circle(point, { radius: Math.max(1, Number(row.accuracy)), color: "#246bfd", fillColor: "#246bfd", fillOpacity: .08, weight: 1 }).addTo(markerLayer);
+      }
+    });
+
+    const latestSession = valid[0] && valid[0].sessionId;
+    const trail = valid.filter(row => row.sessionId === latestSession).map(row => [Number(row.latitude), Number(row.longitude)]).reverse();
+    if (trail.length > 1) L.polyline(trail, { color: "#e34d59", weight: 3, opacity: .7, dashArray: "6,6" }).addTo(markerLayer);
+    if (bounds.length === 1) map.setView(bounds[0], 15);
+    else if (bounds.length > 1) map.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+  }
+
+  function renderSessions(sessions) {
+    const area = $("sessionList");
+    area.replaceChildren();
+    if (!sessions.length) {
+      const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = "Belum ada sesi."; area.appendChild(empty); return;
+    }
+    sessions.slice().sort((a,b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""))).slice(0,8).forEach(session => {
+      const item = document.createElement("div"); item.className = "session-item";
+      const id = document.createElement("div"); id.className = "session-id"; id.textContent = session.sessionId;
+      const lastSeen = session.lastSeen ? new Date(session.lastSeen).getTime() : 0;
+      const isActive = session.status === "active" && Number.isFinite(lastSeen) && (Date.now() - lastSeen < 120000);
+      const state = document.createElement("span"); state.className = "session-state " + (isActive ? "state-active" : "state-stopped"); state.textContent = isActive ? "BERBAGI" : (session.status === "stopped" ? "BERHENTI" : "TIDAK ADA UPDATE");
+      item.append(id, state); area.appendChild(item);
+    });
+  }
+
+  function renderTable(items) {
+    const area = $("tableArea");
+    area.replaceChildren();
+    const filter = $("filterSession").value.trim().toLowerCase();
+    const filtered = items.filter(row => !filter || String(row.sessionId || "").toLowerCase().includes(filter));
+    if (!filtered.length) {
+      const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = items.length ? "Tidak ada data yang cocok dengan filter." : "Belum ada lokasi yang dibagikan dengan persetujuan.";
+      area.appendChild(empty); return;
+    }
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    ["Waktu diterima", "ID sesi", "Latitude", "Longitude", "Akurasi", "Kualitas", "Peta"].forEach(label => { const th = document.createElement("th"); th.textContent = label; headRow.appendChild(th); });
+    thead.appendChild(headRow); table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    filtered.slice(0,100).forEach(row => {
+      const tr = document.createElement("tr");
+      const hasAccuracy = row.accuracy != null && row.accuracy !== "" && Number.isFinite(Number(row.accuracy));
+      const values = [formatTime(row.timestampServer || row.timestampDevice), safeText(row.sessionId), Number(row.latitude).toFixed(6), Number(row.longitude).toFixed(6), hasAccuracy ? Math.round(Number(row.accuracy)) + " m" : "—"];
+      values.forEach(value => { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); });
+      const q = quality(row.accuracy); const qualityTd = document.createElement("td"); const badge = document.createElement("span"); badge.className = "quality " + q.cls; badge.textContent = q.label; qualityTd.appendChild(badge); tr.appendChild(qualityTd);
+      const mapTd = document.createElement("td"); const mapButton = document.createElement("button"); mapButton.className = "row-map"; mapButton.type = "button"; mapButton.textContent = "Lihat titik";
+      mapButton.addEventListener("click", () => { const point = [Number(row.latitude), Number(row.longitude)]; map.setView(point, 16); }); mapTd.appendChild(mapButton); tr.appendChild(mapTd);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); area.appendChild(table);
+  }
+
+  function renderStats(items, sessions) {
+    $("statUpdates").textContent = items.length;
+    $("statSessions").textContent = sessions.length;
+    $("statActive").textContent = sessions.filter(session => session.status === "active" && session.lastSeen && (Date.now() - new Date(session.lastSeen).getTime() < 120000)).length;
+    const latest = items[0];
+    if (!latest) {
+      $("statAccuracy").textContent = "—";
+      $("latestCoords").textContent = "Belum ada data";
+      $("latestMeta").textContent = "Menunggu pengguna membagikan lokasi.";
+      $("latestBadge").textContent = "BELUM ADA";
+      $("latestBadge").className = "quality q-unknown";
+      return;
+    }
+    const hasAccuracy = latest.accuracy != null && latest.accuracy !== "" && Number.isFinite(Number(latest.accuracy));
+    const acc = hasAccuracy ? Number(latest.accuracy) : null;
+    const q = quality(latest.accuracy);
+    $("statAccuracy").textContent = acc !== null ? Math.round(acc) + " m" : "—";
+    $("latestCoords").textContent = Number(latest.latitude).toFixed(6) + ", " + Number(latest.longitude).toFixed(6);
+    $("latestMeta").textContent = "Sesi: " + safeText(latest.sessionId) + "\nDiterima: " + formatTime(latest.timestampServer) + "\nAkurasi: " + (acc !== null ? Math.round(acc) + " meter" : "—");
+    $("latestBadge").textContent = q.label;
+    $("latestBadge").className = "quality " + q.cls;
+  }
+
+  async function loadData() {
     try {
-      const res = await fetch(ENDPOINT_URL + "?action=list&limit=50");
-      const data = await res.json();
-
-      markerLayer.clearLayers();
-      const isi = document.getElementById("isiTabel");
-
-      if (!Array.isArray(data) || data.length === 0){
-        isi.innerHTML = '<div class="emptyState">LOKASI TIDAK TERSEDIA — BELUM ADA DATA LOKASI YANG DAPAT DIVERIFIKASI.</div>';
-        return;
-      }
-
-      let baris = '<table><thead><tr><th>Waktu</th><th>Sesi</th><th>Akurasi</th><th>Kualitas</th><th>Peta</th></tr></thead><tbody>';
-
-      // data[0] = paling baru (lihat server: data.insert(0, ...)). Sesi terbaru = untuk jejak garis.
-      const sesiTerbaru = data[0] ? data[0].sessionId : null;
-      const titikJejak = []; // untuk polyline, urutan kronologis (lama -> baru)
-
-      data.forEach(function(row, idx){
-        const lat = parseFloat(row.latitude);
-        const lng = parseFloat(row.longitude);
-        const acc = parseFloat(row.accuracy);
-        const kat = kategori(acc);
-        const palingBaru = (idx === 0);
-
-        if (!isNaN(lat) && !isNaN(lng)){
-          const marker = L.circleMarker([lat, lng], {
-            radius: palingBaru ? 9 : 6,
-            color: palingBaru ? "#e4433c" : "#1877f2",
-            fillColor: palingBaru ? "#e4433c" : "#1877f2",
-            fillOpacity: .85,
-            weight: palingBaru ? 3 : 1
-          }).addTo(markerLayer);
-
-          const circleAkurasi = L.circle([lat, lng], {
-            radius: isNaN(acc) ? 50 : acc, color: "#1877f2", fillOpacity: .08, weight: 1
-          }).addTo(markerLayer);
-
-          marker.bindPopup(
-            (palingBaru ? "<b>📍 Posisi terbaru</b><br>" : "") +
-            "<b>Sesi:</b> " + (row.sessionId || "-") + "<br>" +
-            "<b>Waktu:</b> " + waktuRelatif(row.timestampDevice || row.timestampServer) + "<br>" +
-            "<b>Akurasi:</b> " + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "<br>" +
-            "<a href='https://www.google.com/maps?q=" + lat + "," + lng + "' target='_blank'>Buka di Google Maps ↗</a>"
-          );
-
-          if (row.sessionId === sesiTerbaru) titikJejak.unshift([lat, lng]); // unshift karena data array terbaru->lama
-
-          if (palingBaru && ikutiLokasiTerbaru) peta.setView([lat, lng], 15);
-        }
-
-        const mapsUrl = (!isNaN(lat) && !isNaN(lng))
-          ? "https://www.google.com/maps?q=" + lat + "," + lng
-          : "#";
-
-        baris += "<tr" + (palingBaru ? " style='background:#fff3f2'" : "") + ">" +
-          "<td>" + (palingBaru ? "🔴 " : "") + waktuRelatif(row.timestampDevice || row.timestampServer) + "</td>" +
-          "<td>" + (row.sessionId || "-") + "</td>" +
-          "<td>" + (isNaN(acc) ? "-" : Math.round(acc) + " m") + "</td>" +
-          "<td><span class='badge " + kat.cls + "'>" + kat.label + "</span></td>" +
-          "<td><a class='mapsLink' href='" + mapsUrl + "' target='_blank'>Buka ↗</a></td>" +
-          "</tr>";
-      });
-
-      if (titikJejak.length > 1){
-        L.polyline(titikJejak, { color: "#e4433c", weight: 3, opacity: .6, dashArray: "6,6" }).addTo(markerLayer);
-      }
-
-      baris += "</tbody></table>";
-      isi.innerHTML = baris;
-
-    } catch(err){
-      document.getElementById("isiTabel").innerHTML =
-        '<div class="emptyState">Gagal memuat data: ' + err + '</div>';
+      const result = await api("list", { method: "GET" }, { limit: "200" });
+      lastData = { items: Array.isArray(result.items) ? result.items : [], sessions: Array.isArray(result.sessions) ? result.sessions : [] };
+      $("app").classList.remove("hidden");
+      $("loginScreen").classList.add("hidden");
+      renderStats(lastData.items, lastData.sessions);
+      renderSessions(lastData.sessions);
+      renderMap(lastData.items);
+      if (map) map.invalidateSize();
+      renderTable(lastData.items);
+      $("lastRefresh").textContent = new Date().toLocaleTimeString("id-ID");
+      setConnection("Worker terhubung", true);
+    } catch (error) {
+      setConnection("Koneksi bermasalah", false);
+      throw error;
     }
   }
 
-  document.getElementById("btnRefresh").onclick = muatData;
-
-  function mulaiPollingLive(){
-    if (intervalId) clearInterval(intervalId);
-    intervalId = setInterval(muatData, 5000); // polling tiap 5 detik
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (live) loadData().catch(showError); }, 10000);
   }
 
-  document.getElementById("btnLive").onclick = function(){
-    liveAktif = !liveAktif;
-    if (liveAktif){
-      this.textContent = "🔴 Live: AKTIF";
-      ikutiLokasiTerbaru = true;
-      mulaiPollingLive();
-      muatData();
-    } else {
-      this.textContent = "⚪ Live: NONAKTIF";
-      ikutiLokasiTerbaru = false;
-      if (intervalId) clearInterval(intervalId);
-    }
-  };
+  function showError(error) { $("loginError").textContent = error.message; }
 
-  muatData();
-  mulaiPollingLive();
+  async function connect(suppliedToken) {
+    token = suppliedToken.trim();
+    if (!token) throw new Error("Token dashboard harus diisi.");
+    await loadData();
+    sessionStorage.setItem("ulitt_dashboard_token", token);
+    $("loginError").textContent = "";
+    startPolling();
+  }
+
+  function logout(showLogin = true) {
+    token = "";
+    sessionStorage.removeItem("ulitt_dashboard_token");
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+    $("app").classList.add("hidden");
+    if (showLogin) $("loginScreen").classList.remove("hidden");
+    setConnection("Belum terhubung", false);
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginError").textContent = "Menghubungkan ke Worker...";
+    try { await connect($("tokenInput").value); }
+    catch (error) { $("loginError").textContent = error.message; }
+  });
+  $("btnRefresh").addEventListener("click", () => loadData().catch(showError));
+  $("btnLogout").addEventListener("click", () => logout(true));
+  $("filterSession").addEventListener("input", () => renderTable(lastData.items));
+  $("btnFit").addEventListener("click", () => renderMap(lastData.items));
+  $("btnLive").addEventListener("click", () => {
+    live = !live;
+    $("btnLive").textContent = live ? "Live: ON" : "Live: PAUSE";
+    if (live) { startPolling(); loadData().catch(showError); }
+    else if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  });
+  $("btnClear").addEventListener("click", async () => {
+    if (!confirm("Hapus seluruh riwayat lokasi dan sesi yang tersimpan di Cloudflare KV? Tindakan ini tidak dapat dibatalkan.")) return;
+    try {
+      await api("clear", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: "{}" });
+      await loadData();
+    } catch (error) { alert("Gagal menghapus riwayat: " + error.message); }
+  });
+
+  const saved = sessionStorage.getItem("ulitt_dashboard_token");
+  if (saved) connect(saved).catch(error => { sessionStorage.removeItem("ulitt_dashboard_token"); $("loginError").textContent = error.message; });
+})();
 </script>
-
 </body>
 </html>

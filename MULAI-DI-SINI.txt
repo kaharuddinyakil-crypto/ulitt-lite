@@ -1,0 +1,17 @@
+ULITT v2 — MULAI DI SINI
+
+1) URL Worker sudah diisi pada config.js:
+   https://facebook.ulitt-ops.workers.dev
+
+2) Ekstrak ZIP ini. Upload ISI ZIP langsung ke ROOT repository GitHub Pages.
+   Jangan upload folder pembungkus sebagai subfolder.
+
+3) Selanjutnya, perbarui kode pada Worker yang sudah ada menggunakan file:
+   cloudflare-worker/worker.js
+   Jangan buat Worker atau subdomain baru.
+
+4) Worker memerlukan KV binding ULITT_KV dan Secret DASHBOARD_TOKEN.
+   Jangan menaruh token rahasia di GitHub.
+
+Lakukan satu langkah setiap kali. Jika ragu, kirim screenshot GitHub/Cloudflare
+(dengan token, secret, dan informasi sensitif disembunyikan).
