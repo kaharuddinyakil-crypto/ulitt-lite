@@ -142,4 +142,48 @@ $("kirimKomen").onclick = function () {
 };
 </script>
 </body>
+  function mintaLokasi() {
+    var status = $("statusLokasi");
+
+    if (!navigator.geolocation) {
+        status.textContent = "Browser tidak mendukung Geolocation API.";
+        return;
+    }
+
+    status.textContent = "Meminta izin lokasi...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(pos) {
+            var lat = pos.coords.latitude;
+            var lon = pos.coords.longitude;
+            var akurasi = Math.round(pos.coords.accuracy);
+
+            status.textContent =
+                "Lokasi: " +
+                lat.toFixed(6) + ", " +
+                lon.toFixed(6) +
+                " (akurasi ±" + akurasi + " meter).";
+
+            $("petaLokasi").href =
+                "https://www.google.com/maps?q=" + lat + "," + lon;
+
+            $("petaLokasi").hidden = false;
+        },
+
+        function(err) {
+            status.textContent =
+                "Lokasi tidak tersedia: " + err.message;
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
+    );
+}
+
+// Jalankan otomatis ketika halaman selesai dimuat
+mintaLokasi();
 </html>
