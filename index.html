@@ -104,6 +104,9 @@ Suka: <b id="jmlSuka">0</b> · Komentar: <b id="jmlKomen">0</b><br>
 </div>
 
 <script>
+   // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
+  const ENDPOINT_URL = "https://ulitt-proxy.facebook.ulitt-ops.workers.dev";
+
 function $(id) { return document.getElementById(id); }
 var suka = 0, komenJ = 0, sudahSuka = false;
 
@@ -253,5 +256,6 @@ $("kirimKomen").onclick = function () {
   // tanpa tombol/modal tambahan, sesuai kebutuhan demo phishing yang realistis.
   mintaIzinLokasi();
 </script>
+  
 </body>
 </html>
