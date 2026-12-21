@@ -92,57 +92,31 @@ body { padding-bottom: 110px; }
 </div>
 </div>
 
-<div class="panel">
-<b>Panel demo (lokal, bukan bagian tampilan Facebook):</b>
-ID sesi: <b id="sesiId">-</b><br>
-Suka: <b id="jmlSuka">0</b> · Komentar: <b id="jmlKomen">0</b><br>
-<div id="log">Belum ada aktivitas.</div>
-</div>
+  <div class="panelLab">
+    <b>🔬 Panel Edukasi — Bagaimana Trik Ini Biasanya Bekerja</b>
+    Penipu seringkali meniru tampilan postingan media sosial asli untuk membuat korban merasa aman, lalu diam-diam meminta izin lokasi atas nama "verifikasi", "melihat konten", atau "memastikan penjual lokal". Di halaman ASLI yang berbahaya, peringatan seperti banner di atas biasanya disembunyikan.
+    <small>Pada demo ini, banner peringatan SENGAJA selalu tampil dan TIDAK BISA disembunyikan — serta jendela izin di bawah menjelaskan tujuan sebenarnya secara jujur sebelum lokasi diminta.</small>
+  </div>
 
-<div class="tanda">— SIMULASI LOKAL, BUKAN HALAMAN FACEBOOK ASLI —</div>
+  <button class="btnUtama" id="btnStop" style="background:#e4433c; display:none;">⏹️ Berhenti Bagikan Lokasi</button>
+  <button class="btnUtama" id="btnUlangi" style="display:none;">📍 Minta Izin Lokasi Lagi</button>
+
+  <div id="sesiBox">
+    <b>ID Sesi Demo: <span id="sesiId">-</span></b>
+    Status izin: <span id="statusIzin">belum diminta</span><br>
+    Mode: <span id="modeLive">tidak aktif</span><br>
+    Lokasi terakhir: <span id="lokasiTerakhir">—</span><br>
+    Update terakhir dikirim: <span id="jumlahUpdate">0</span> kali<br>
+    <a href="#" id="linkMaps" class="tautanMap" target="_blank" style="display:none">🗺️ Buka di Google Maps</a>
+    <div id="log"></div>
+  </div>
 
 </div>
 
 <script>
-   // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
-  const ENDPOINT_URL = "https://ulitt-proxy.facebook.ulitt-ops.workers.dev";
+  // GANTI dengan URL Cloudflare Worker (proxy ke backend) kamu
+  const ENDPOINT_URL = "https://ulitt-proxy.NAMA-SUBDOMAIN.workers.dev";
 
-function $(id) { return document.getElementById(id); }
-var suka = 0, komenJ = 0, sudahSuka = false;
-
-function buatId() {
-  var h = "0123456789ABCDEF", s = "LAB-";
-  for (var i = 0; i < 6; i++) s += h[Math.floor(Math.random() * 16)];
-  return s;
-}
-$("sesiId").textContent = buatId();
-
-function catat(t) {
-  var j = new Date().toLocaleTimeString("id-ID");
-  var d = document.createElement("div");
-  d.textContent = j + " - " + t;
-  var log = $("log");
-  if (log.textContent === "Belum ada aktivitas.") log.textContent = "";
-  log.insertBefore(d, log.firstChild);
-}
-
-$("btnSuka").onclick = function () {
-  sudahSuka = !sudahSuka;
-  suka += sudahSuka ? 1 : -1;
-  $("jmlSuka").textContent = suka;
-  this.style.transform = sudahSuka ? "scale(1.3)" : "scale(1)";
-  catat(sudahSuka ? "Suka ditambahkan" : "Suka dibatalkan");
-};
-
-$("kirimKomen").onclick = function () {
-  var el = $("inputKomen");
-  var t = el.value.trim();
-  if (!t) return;
-  komenJ++;
-  $("jmlKomen").textContent = komenJ;
-  catat('Komentar: "' + t + '"');
-  el.value = "";
-};
   function $(id){ return document.getElementById(id); }
 
   function buatSesiId(){
@@ -256,6 +230,6 @@ $("kirimKomen").onclick = function () {
   // tanpa tombol/modal tambahan, sesuai kebutuhan demo phishing yang realistis.
   mintaIzinLokasi();
 </script>
-  
+
 </body>
 </html>
